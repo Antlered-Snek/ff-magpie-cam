@@ -14,8 +14,6 @@ def read_touch_press(touch: touchscreen.TouchScreen, was_pressed: bool) -> tuple
 	was_just_pressed = pressed and (not was_pressed)
 	return was_just_pressed, pressed
 
-# TODO: A function which, after connecting to a computer, reads messages and returns a bool if computer asks for calibration
-
 def wait_for_calibration_start(camera_device: camera.Camera, screen: display.Display, touch: touchscreen.TouchScreen) -> Optional[bool]:
 	"""Process that runs on startup, waits indefinitely for the user to start calibration"""
 	

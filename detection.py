@@ -4,6 +4,7 @@ from inputs import *
 
 from camera_calibration import calibrate_camera
 from ground_plane		import *
+from telemetry			import CameraCommandReceiver, TelemetrySender
 
 # Functions
 def image_for_model(bgr_frame: np.ndarray, detector: nn.YOLO26) -> image.Image:
@@ -24,16 +25,33 @@ def run_detection(camera_device: camera.Camera, screen: display.Display, touch: 
 	previous_frame_time = time.perf_counter()
 	was_pressed = False
 
+	# Setup Telemetry
+	telemetry = TelemetrySender(TELEMETRY_HOST, TELEMETRY_PORT)
+	telemetry_sequence = 0
+	command_receiver = CameraCommandReceiver(COMMAND_PORT)
+	camera_height_m = CAMERA_HEIGHT_M
+	camera_tilt_deg = CAMERA_TILT_DEG
+
 	# Infinite loop
 	while not app.need_exit():
 
-		# TODO: after connecting to a computer, use the function in inputs.py to get any commands regarding starting a calibration
 		# Touching the screen enters camera calibration mode
 		new_press, was_pressed = read_touch_press(touch, was_pressed)
-		received_command_calibration_command = False # new function in inputs.py goes here
+		received_command_calibration_command, command_settings = command_receiver.poll()
+
+		# Storing values
+		if command_settings["height_m"] is not None:
+			camera_height_m = command_settings["height_m"]
+		if command_settings["angle_deg"] is not None:
+			camera_tilt_deg = command_settings["angle_deg"]
+		
+		# Calibrate camera if requested
 		if new_press or received_command_calibration_command:
 			calibration = calibrate_camera(camera_device, screen, touch, False)
-			if calibration is None: return
+			if calibration is None:
+				telemetry.close()
+				command_receiver.close()
+				return
 			camera_matrix, distortion_coefficients = calibration
 			was_pressed = False
 			object_tracker = tracker.ByteTracker(max_lost_buff_num=100, track_thresh=0.1, high_thresh=0.3, match_thresh=0.8)
@@ -83,6 +101,7 @@ def run_detection(camera_device: camera.Camera, screen: display.Display, touch: 
 
 		# For every tracked object
 		detection_logs = []
+		detection_data = []
 		for track in tracked_objects:
 
 			# Skip if object is lost
@@ -97,7 +116,7 @@ def run_detection(camera_device: camera.Camera, screen: display.Display, touch: 
 			center_y = (y1 + y2) / 2.0
 
 			# Getting relative angle and distance
-			distance = estimate_ground_distance(y2, camera_matrix)
+			distance = estimate_ground_distance(y2, camera_matrix, camera_height_m, camera_tilt_deg)
 			angle_x, angle_y = get_axis_angles(center_x, center_y, camera_matrix)
 			
 			# Getting display text
@@ -125,6 +144,25 @@ def run_detection(camera_device: camera.Camera, screen: display.Display, touch: 
 				f"bbox=({x1},{y1},{x2},{y2}) distance={distance_text} "
 				f"angles=(x:{angle_x:.1f} deg, y:{angle_y:.1f} deg)"
 			)
+			detection_data.append({
+				"id": int(track.id),
+				"class_id": int(obj.class_id),
+				"class_name": class_name,
+				"confidence": round(float(obj.score), 4),
+				"bbox": {
+					"x1": round(float(x1), 2),
+					"y1": round(float(y1), 2),
+					"x2": round(float(x2), 2),
+					"y2": round(float(y2), 2),
+				},
+				"center": {
+					"x": round(float(center_x), 2),
+					"y": round(float(center_y), 2),
+				},
+				"distance_m": round(float(distance), 4) if distance is not None else None,
+				"angle_x_deg": round(float(angle_x), 3),
+				"angle_y_deg": round(float(angle_y), 3),
+			})
 
 		# Print to terminal
 		if detection_logs:
@@ -133,7 +171,16 @@ def run_detection(camera_device: camera.Camera, screen: display.Display, touch: 
 			print(f"FPS: {fps:.1f} | no detections", end="\r", flush=True)
 
 		# Send
-		# TODO: Send to connected computer via USB-C
+		telemetry_sequence += 1
+		telemetry.send({
+			"sequence": telemetry_sequence,
+			"timestamp_unix": time.time(),
+			"fps": round(float(fps), 2),
+			"detections": detection_data,
+		})
 
 		# Display Image to screen
 		screen.show(image.cv2image(display_frame, bgr=True))
+
+	telemetry.close()
+	command_receiver.close()

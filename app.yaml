@@ -1,0 +1,17 @@
+id: ff_magpie_cam
+name: ff-magpie-cam
+version: 1.0.0
+author: Antlered-Snek
+desc: 'Program that estimates the distance and polar coordinates of detected objects relative to the camera'
+icon: ""
+files:
+    - camera_calibration.py
+    - config.py
+    - detection.py
+    - ground_plane.py
+    - inputs.py
+    - main.py
+    - telemetry.py
+    - fastener-models/model_11705_npu.axmodel
+    - fastener-models/model_11705_vnpu.axmodel
+    - fastener-models/model_11705.mud

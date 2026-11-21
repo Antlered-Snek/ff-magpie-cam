@@ -3,13 +3,13 @@ from config import *
 
 
 # Functions
-def estimate_ground_distance(y_bot: float, camera_matrix: np.ndarray) -> Optional[float]:
+def estimate_ground_distance(y_bot: float, camera_matrix: np.ndarray, height_m: float = CAMERA_HEIGHT_M, tilt_deg: float = CAMERA_TILT_DEG) -> Optional[float]:
 	"""Outputs the distance of the fastener from the camera."""
 	
 	# Getting values from the camera matrix
 	fy = float(camera_matrix[1, 1])
 	cy = float(camera_matrix[1, 2])
-	tilt_rad = math.radians(CAMERA_TILT_DEG)
+	tilt_rad = math.radians(tilt_deg)
 	
 	# Convertions
 	pixel_angle_rad = math.atan2(y_bot - cy, fy)
@@ -18,7 +18,7 @@ def estimate_ground_distance(y_bot: float, camera_matrix: np.ndarray) -> Optiona
 	# Error Check and Return estimated distance
 	cant_intersect_ground: bool = not (0.0 < ground_angle_rad < math.pi / 2)
 	if cant_intersect_ground: return None
-	distance: float = CAMERA_HEIGHT_M / math.tan(ground_angle_rad)
+	distance: float = height_m / math.tan(ground_angle_rad)
 	return distance
 
 

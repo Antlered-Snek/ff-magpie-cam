@@ -6,7 +6,7 @@ from camera_calibration import *
 
 
 # Processes
-def get_camera_intrinsics_on_startup(camera_device: camera.Camera, screen: display.Display, touch: touchscreen.TouchScreen) -> tuple[np.ndarray, np.ndarray]:
+def get_camera_intrinsics_on_startup(camera_device: camera.Camera, screen: display.Display, touch: touchscreen.TouchScreen) -> Optional[tuple[np.ndarray, np.ndarray]]:
 	if CALIBRATION_FILE.is_file():
 		# Load calibration file if it exists
 		print(f"Loaded camera calibration from {CALIBRATION_FILE}")
@@ -15,13 +15,14 @@ def get_camera_intrinsics_on_startup(camera_device: camera.Camera, screen: displ
 	else:
 		# If it doesn't exist, start calibration
 		was_pressed = wait_for_calibration_start(camera_device, screen, touch)
-		if was_pressed is None: return
+		if was_pressed is None: return None
 				
 		calibration = calibrate_camera(camera_device, screen, touch, was_pressed)
-		if calibration is None: return
+		if calibration is None: return None
 	
 		# Load calibration after calibration
 		camera_matrix, distortion_coefficients = calibration
+		return camera_matrix, distortion_coefficients
 
 def main() -> None:
 
@@ -35,7 +36,9 @@ def main() -> None:
 	touch			= touchscreen.TouchScreen()
 
 	try:
-		camera_matrix, distortion_coefficients = get_camera_intrinsics_on_startup(camera_device, screen, touch)
+		calibration = get_camera_intrinsics_on_startup(camera_device, screen, touch)
+		if calibration is None: return
+		camera_matrix, distortion_coefficients = calibration
 		run_detection(camera_device, screen, touch, detector, camera_matrix, distortion_coefficients)
 	finally:
 		camera_device.close()
