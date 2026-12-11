@@ -15,7 +15,8 @@ from maix import app, camera, display, image, nn, touchscreen, tracker
 
 # Configs
 CALIBRATION_FILE = Path(__file__).with_name("camera_calibration.npz")
-MODEL_PATH		 = Path(__file__).parent / "fastener-models" / "model_11705.mud"
+# MODEL_PATH		 = Path(__file__).parent / "fastener-models" / "yolo26n-fasteners04" / "model_11705.mud"
+MODEL_PATH		 = Path(__file__).parent / "fastener-models" / "yolo26n-fasteners05" / "model_12748.mud"
 
 	# Camera
 CAMERA_WIDTH  = 640
