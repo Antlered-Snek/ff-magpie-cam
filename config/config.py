@@ -11,12 +11,16 @@ import cv2.aruco as aruco
 import numpy	 as np
 from maix import app, camera, display, image, nn, touchscreen, tracker
 
+	# YAML
+import yaml
+with open(Path(__file__).with_name("mqtt_config.yaml"), 'r') as f:
+    mqtt_credentials = yaml.load(f, Loader=yaml.SafeLoader)
 
 
 # Configs
-CALIBRATION_FILE = Path(__file__).with_name("camera_calibration.npz")
-# MODEL_PATH		 = Path(__file__).parent / "fastener-models" / "yolo26n-fasteners04" / "model_11705.mud"
-MODEL_PATH		 = Path(__file__).parent / "fastener-models" / "yolo26n-fasteners05" / "model_12748.mud"
+	# File Paths
+CALIBRATION_FILE = Path(__file__).parents[1] / "calibration" / "camera_calibration.npz"
+MODEL_PATH		 = Path(__file__).parents[1] / "fastener-models" / "yolo26n-fasteners05" / "model_12748.mud"
 
 	# Camera
 CAMERA_WIDTH  = 640
@@ -45,3 +49,12 @@ TELEMETRY_HOST	= "10.96.240.100"	# IPv4 address of the computer running the Ethe
 # TELEMETRY_HOST = "192.168.1.18"	# Example for a Wi-Fi or LAN Ethernet connection.
 TELEMETRY_PORT	= 9000
 COMMAND_PORT	= 9001
+
+	# MQTT Credentials
+HIVEMQ_HOST	= mqtt_credentials.get('HIVEMQ_HOST')
+HIVEMQ_PORT	= mqtt_credentials.get('HIVEMQ_PORT')
+USERNAME	= mqtt_credentials.get('USERNAME')
+PASSWORD	= mqtt_credentials.get('PASSWORD')
+CLIENT_ID	= "ff-magpie-cam"
+TOPIC		= "robot/vision"
+MQTT_INTERVAL = 0.100			# 100ms (10FPS)

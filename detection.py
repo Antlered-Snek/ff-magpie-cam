@@ -1,6 +1,7 @@
 # Modules (Internal)
-from config import *
+from config.config import *
 from inputs import *
+from publisher import *
 
 from camera_calibration import calibrate_camera
 from ground_plane		import *
@@ -17,7 +18,7 @@ def image_for_model(bgr_frame: np.ndarray, detector: nn.YOLO26) -> image.Image:
 	raise ValueError(f"Unsupported YOLO model input format: {model_format}")
 
 
-def run_detection(camera_device: camera.Camera, screen: display.Display, touch: touchscreen.TouchScreen, detector: nn.YOLO26, camera_matrix: np.ndarray, distortion_coefficients: np.ndarray) -> None:
+def run_detection(camera_device: camera.Camera, screen: display.Display, touch: touchscreen.TouchScreen, detector: nn.YOLO26, camera_matrix: np.ndarray, distortion_coefficients: np.ndarray, client: mqtt.Client) -> None:
 	"""Process that runs for object detection and distance estimation"""
 	
 	# Setup Tracker and start counting time for FPS counter
@@ -170,7 +171,7 @@ def run_detection(camera_device: camera.Camera, screen: display.Display, touch: 
 		else:
 			print(f"FPS: {fps:.1f} | no detections", end="\r", flush=True)
 
-		# Send
+		# Send Telemetry
 		telemetry_sequence += 1
 		telemetry.send({
 			"sequence": telemetry_sequence,
@@ -181,6 +182,10 @@ def run_detection(camera_device: camera.Camera, screen: display.Display, touch: 
 
 		# Display Image to screen
 		screen.show(image.cv2image(display_frame, bgr=True))
+
+		# Publish through MQTT
+		publish_frame_through_mqtt(client, display_frame)
+
 
 	telemetry.close()
 	command_receiver.close()

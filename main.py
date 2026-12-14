@@ -1,8 +1,9 @@
 # Modules (Internal)
-from config 			import *
+from config.config 		import *
 from detection			import *
 from ground_plane 		import *
 from camera_calibration import *
+from publisher			import *
 
 
 # Processes
@@ -35,12 +36,19 @@ def main() -> None:
 	screen			= display.Display()
 	touch			= touchscreen.TouchScreen()
 
+	client = None
 	try:
+		# MQTT
+		client = initialize_mqtt()
+
 		calibration = get_camera_intrinsics_on_startup(camera_device, screen, touch)
 		if calibration is None: return
 		camera_matrix, distortion_coefficients = calibration
-		run_detection(camera_device, screen, touch, detector, camera_matrix, distortion_coefficients)
+		run_detection(camera_device, screen, touch, detector, camera_matrix, distortion_coefficients, client)
 	finally:
+		if client is not None:
+			client.disconnect()
+			client.loop_stop()
 		camera_device.close()
 		screen.close()
 		touch.close()
