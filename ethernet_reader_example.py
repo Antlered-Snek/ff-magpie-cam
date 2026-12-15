@@ -4,6 +4,7 @@ import json
 import socket
 import threading
 
+from config.config import *
 
 
 # Available commands
@@ -19,9 +20,9 @@ import threading
 def parse_args() -> argparse.Namespace:
 	# Create command-line options so the network ports can be changed if needed.
     parser = argparse.ArgumentParser(description="Receive ff-magpie-cam UDP telemetry and send camera settings.")
-    parser.add_argument("--listen-host", default="0.0.0.0")
-    parser.add_argument("--listen-port", type=int, default=9000)
-    parser.add_argument("--command-port", type=int, default=9001)
+    parser.add_argument("--listen-host",				default=TELEMETRY_HOST)
+    parser.add_argument("--listen-port",	type=int,	default=TELEMETRY_PORT)
+    parser.add_argument("--command-port",	type=int,	default=COMMAND_PORT)
     return parser.parse_args()
 
 
@@ -95,8 +96,7 @@ def main() -> None:
 	# The receiver runs separately so it can print packets while the user types.
 	stop_event = threading.Event()
 	camera_address_holder = {"address": None}
-	# This is a local bind address, not the camera's IP or telemetry destination.
-	listen_host = args.listen_host
+	listen_host = args.listen_host					# This is a local bind address, not the camera's IP or telemetry destination
 	receive_thread = threading.Thread(
 		target=receive_telemetry,
 		args=(
