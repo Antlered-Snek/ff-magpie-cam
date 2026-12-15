@@ -32,12 +32,12 @@ def try_connection(client: mqtt.Client, hivemq_host: str, hivemq_port: int):
 
 
 
-def initialize_mqtt() -> mqtt.Client:
-	client = mqtt.Client(callback_api_version=mqtt.CallbackAPIVersion.VERSION2, client_id=CLIENT_ID)
+def initialize_mqtt(client_id: str, on_connect_func=on_connect, on_disconnect_func=on_disconnect) -> mqtt.Client:
+	client = mqtt.Client(callback_api_version=mqtt.CallbackAPIVersion.VERSION2, client_id=client_id)
 	client.tls_set(ca_certs=certifi.where(), tls_version=ssl.PROTOCOL_TLS_CLIENT)
 	client.username_pw_set(USERNAME, PASSWORD)
-	client.on_connect = on_connect
-	client.on_disconnect = on_disconnect
+	client.on_connect	 = on_connect_func
+	client.on_disconnect = on_disconnect_func
 	
 	# Connect to the HiveMQ broker
 	try_connection(client, HIVEMQ_HOST, HIVEMQ_PORT)

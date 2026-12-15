@@ -4,26 +4,32 @@ import json
 import socket
 import threading
 
-from config.config import *
+# Internal Modules
+import sys
+from pathlib import Path
+sys.path.append(str(Path(__file__).resolve().parents[1]))			# Sees relative to project root
+from config.config import TELEMETRY_HOST, TELEMETRY_PORT, COMMAND_PORT
 
-
+import sys
+from pathlib import Path
+sys.path.append(str(Path(__file__).resolve().parent.parent))
 # Available commands
-    # height 0.35
-    # angle 5
-    # calibration start
-    # target 10.96.240.1
-    # quit
+	# height 0.35
+	# angle 5
+	# calibration start
+	# target 10.96.240.1
+	# quit
 
 
 
 
 def parse_args() -> argparse.Namespace:
 	# Create command-line options so the network ports can be changed if needed.
-    parser = argparse.ArgumentParser(description="Receive ff-magpie-cam UDP telemetry and send camera settings.")
-    parser.add_argument("--listen-host",				default=TELEMETRY_HOST)
-    parser.add_argument("--listen-port",	type=int,	default=TELEMETRY_PORT)
-    parser.add_argument("--command-port",	type=int,	default=COMMAND_PORT)
-    return parser.parse_args()
+	parser = argparse.ArgumentParser(description="Receive ff-magpie-cam UDP telemetry and send camera settings.")
+	parser.add_argument("--listen-host",				default=TELEMETRY_HOST)
+	parser.add_argument("--listen-port",	type=int,	default=TELEMETRY_PORT)
+	parser.add_argument("--command-port",	type=int,	default=COMMAND_PORT)
+	return parser.parse_args()
 
 
 def format_telemetry(payload: dict) -> str:
@@ -57,11 +63,25 @@ def receive_telemetry(host: str, port: int, command_port: int, stop_event: threa
 	"""Listen for UDP telemetry in a background thread."""
 
 	with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as receive_socket:
-		# Bind locally; the camera's TelemetrySender must target this computer's LAN IP.
-		receive_socket.bind((host, port))
+		# Try Connection
+		# Bind locally. the camera's TelemetrySender must target this computer's LAN IP.
+		receive_socket.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
 		receive_socket.settimeout(0.5)
-		print(f"Listening for telemetry on UDP {host}:{port}")
 
+		bound = False
+		while not stop_event.is_set() and not bound:
+			try:
+				receive_socket.bind((host, port))
+				bound = True
+			except OSError as error:
+				print(f"\n[telemetry] Cannot bind UDP {host}:{port} ({error}). Retrying in 2s...")
+				stop_event.wait(2.0)
+
+		if not bound:
+			return
+
+		# After Successful Connection
+		print(f"Listening for telemetry on UDP {host}:{port}")
 		while not stop_event.is_set():
 			try:
 				data, address = receive_socket.recvfrom(65535)

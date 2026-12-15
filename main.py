@@ -39,7 +39,7 @@ def main() -> None:
 	client = None
 	try:
 		# MQTT
-		client = initialize_mqtt()
+		client = initialize_mqtt(CLIENT_ID)
 
 		calibration = get_camera_intrinsics_on_startup(camera_device, screen, touch)
 		if calibration is None: return

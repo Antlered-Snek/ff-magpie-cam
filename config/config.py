@@ -10,7 +10,8 @@ import socket
 import cv2
 import cv2.aruco as aruco
 import numpy	 as np
-from maix import app, camera, display, image, nn, touchscreen, tracker
+try:	from maix import app, camera, display, image, nn, touchscreen, tracker
+except: pass
 
 	# YAML
 import yaml
