@@ -4,9 +4,10 @@ import threading
 
 
 class TelemetrySender:
-	"""Send JSON telemetry as UDP datagrams"""
+	"""Send JSON telemetry to the computer's reachable IP and listener port."""
 
 	def __init__(self, host: str, port: int) -> None:
+		# The host is the receiving computer, not this camera's own IP.
 		self.destination = (host, port)
 		self.socket = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 		self._last_error = None

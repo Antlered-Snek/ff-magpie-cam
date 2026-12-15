@@ -56,7 +56,7 @@ def receive_telemetry(host: str, port: int, command_port: int, stop_event: threa
 	"""Listen for UDP telemetry in a background thread."""
 
 	with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as receive_socket:
-		# Bind to the UDP port used by ff-magpie-cam's TelemetrySender.
+		# Bind locally; the camera's TelemetrySender must target this computer's LAN IP.
 		receive_socket.bind((host, port))
 		receive_socket.settimeout(0.5)
 		print(f"Listening for telemetry on UDP {host}:{port}")
@@ -95,12 +95,12 @@ def main() -> None:
 	# The receiver runs separately so it can print packets while the user types.
 	stop_event = threading.Event()
 	camera_address_holder = {"address": None}
-	camera_ip = args.listen_host
-	# camera_ip = "10.96.240.1"
+	# This is a local bind address, not the camera's IP or telemetry destination.
+	listen_host = args.listen_host
 	receive_thread = threading.Thread(
 		target=receive_telemetry,
 		args=(
-			camera_ip,
+			listen_host,
 			args.listen_port,
 			args.command_port,
 			stop_event,
