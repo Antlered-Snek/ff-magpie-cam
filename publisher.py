@@ -22,6 +22,16 @@ def on_disconnect(client, userdata, disconnect_flags, reason_code, properties) -
 	if reason_code != 0:
 		print(f"Disconnected from HiveMQ: {reason_code}")
 
+def try_connection(client: mqtt.Client, hivemq_host: str, hivemq_port: int):
+	try:
+		print("Connecting to HiveMQ...")
+		client.connect(HIVEMQ_HOST, HIVEMQ_PORT, keepalive=60)
+		client.loop_start()
+	except (OSError, socket.gaierror):
+		print('No internet connection')
+
+
+
 def initialize_mqtt() -> mqtt.Client:
 	client = mqtt.Client(callback_api_version=mqtt.CallbackAPIVersion.VERSION2, client_id=CLIENT_ID)
 	client.tls_set(ca_certs=certifi.where(), tls_version=ssl.PROTOCOL_TLS_CLIENT)
@@ -30,14 +40,12 @@ def initialize_mqtt() -> mqtt.Client:
 	client.on_disconnect = on_disconnect
 	
 	# Connect to the HiveMQ broker
-	print("Connecting to HiveMQ...")
-	client.connect(HIVEMQ_HOST, HIVEMQ_PORT, keepalive=60)
-	client.loop_start()
-
+	try_connection(client, HIVEMQ_HOST, HIVEMQ_PORT)
 	return client
 
 _last_time: float = time.perf_counter()
 def publish_frame_through_mqtt(client: mqtt.Client, frame: cv2.typing.MatLike) -> None:
+	if not client.is_connected(): return
 	global _last_time
 	current_time: float = time.perf_counter()
 
