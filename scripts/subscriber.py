@@ -1,8 +1,8 @@
 # Modules
-import io
-import os
+# import io
+# import os
 import paho.mqtt.client as mqtt
-from time import sleep
+# import time
 
 # Internal Modules
 import sys
@@ -14,20 +14,31 @@ from publisher			import *
 
 
 def on_connect(client, userdata, flags, reason_code, properties):
+	# Increase speed by disabling Nagle's algorithm
+	sock = client.socket()
+	if sock is not None:
+		sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+
+	# Subscribe to TOPIC
 	print(f"Connected with result code: {reason_code}")
 	client.subscribe(TOPIC, qos=0)
 	print(f"Subscribed to topic: {TOPIC}")
 
 
-_latest_payload: cv2.typing.MatLike | None = None
+_latest_payload: bytes | None = None
 def on_message(client, userdata, msg):
 	global _latest_payload
 	_latest_payload = msg.payload
+	# print("rx", end=" ", flush=True)
 	
 
 def main() -> None:
 	global _latest_payload
 	try:
+		# CV2 Window Settings
+		cv2.namedWindow("MQTT Camera Stream", cv2.WINDOW_NORMAL)
+		cv2.resizeWindow("MQTT Camera Stream", 640, 480)
+		
 		# Only run if is connected to MQTT Broker
 		client = initialize_mqtt("test-reader", on_connect)
 		client.on_message = on_message
@@ -36,11 +47,17 @@ def main() -> None:
 
 			# Only runs when received payload
 			if _latest_payload is not None:
+
+				# Get Payload into a Local Varible and reset
+				payload = _latest_payload
+				_latest_payload = None
+
 				# Decode image
-				np_arr = np.frombuffer(_latest_payload, dtype=np.uint8)
+				np_arr = np.frombuffer(payload, dtype=np.uint8)
 				frame = cv2.imdecode(np_arr, cv2.IMREAD_COLOR)
 				if frame is not None:	cv2.imshow("MQTT Camera Stream", frame)		# Display Image
-				_latest_payload = None												# Reset
+
+				# print(f"{(time.perf_counter() - t0)*1000:.0f}ms")
 			
 			# Input to quit
 			if cv2.waitKey(1) & 0xFF == ord("q"):

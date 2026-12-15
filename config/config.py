@@ -59,4 +59,4 @@ USERNAME	= mqtt_credentials.get('USERNAME')
 PASSWORD	= mqtt_credentials.get('PASSWORD')
 CLIENT_ID	= "ff-magpie-cam"
 TOPIC		= "robot/vision"
-MQTT_INTERVAL = 0.100			# 100ms (10FPS)
+MQTT_INTERVAL = 0.040			# 40ms (25FPS)

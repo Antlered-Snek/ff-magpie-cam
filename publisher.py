@@ -15,6 +15,11 @@ from config.config 		import *
 def on_connect(client, userdata, connect_flags, reason_code, properties) -> None:
 	if reason_code == 0:
 		print("Connected to HiveMQ.")
+		# Increase speed by disabling Nagle's algorithm
+		sock = client.socket()
+		if sock is not None:
+			sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+			sock.setsockopt(socket.SOL_SOCKET, socket.SO_SNDBUF, 8192)
 	else:
 		print(f"HiveMQ rejected the connection: {reason_code}")
 
@@ -34,6 +39,7 @@ def try_connection(client: mqtt.Client, hivemq_host: str, hivemq_port: int):
 
 def initialize_mqtt(client_id: str, on_connect_func=on_connect, on_disconnect_func=on_disconnect) -> mqtt.Client:
 	client = mqtt.Client(callback_api_version=mqtt.CallbackAPIVersion.VERSION2, client_id=client_id)
+	client.max_queued_messages_set(1)	# Optimize speed
 	client.tls_set(ca_certs=certifi.where(), tls_version=ssl.PROTOCOL_TLS_CLIENT)
 	client.username_pw_set(USERNAME, PASSWORD)
 	client.on_connect	 = on_connect_func
@@ -43,23 +49,25 @@ def initialize_mqtt(client_id: str, on_connect_func=on_connect, on_disconnect_fu
 	try_connection(client, HIVEMQ_HOST, HIVEMQ_PORT)
 	return client
 
+ENCODE_PARAM = [int(cv2.IMWRITE_JPEG_QUALITY), 40]					# Adjust JPEG quality (0-100) to balance bandwidth vs. clarity
 _last_time: float = time.perf_counter()
+_last_msg: mqtt.MQTTMessageInfo | None = None
 def publish_frame_through_mqtt(client: mqtt.Client, frame: cv2.typing.MatLike) -> None:
 	if not client.is_connected(): return
-	global _last_time
+	global _last_msg, _last_time
 	current_time: float = time.perf_counter()
 
-	is_time_to_publish: bool = (current_time - _last_time) >= MQTT_INTERVAL 
-	if (is_time_to_publish):
+	not_too_fast:	bool	= (current_time - _last_time) > MQTT_INTERVAL
+	last_msg_sent:	bool	= (_last_msg is None) or _last_msg.is_published()
+	if not_too_fast and last_msg_sent:
 		# Turn MatLik to JPEG
-		encode_param = [int(cv2.IMWRITE_JPEG_QUALITY), 70]					# Adjust JPEG quality (0-100) to balance bandwidth vs. clarity
-		success, encoded_img = cv2.imencode(".jpg", frame, encode_param)
+		# gray_scale				= cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+		small_frame				= cv2.resize(frame, (240, 180), interpolation=cv2.INTER_NEAREST)
+		success, encoded_img	= cv2.imencode(".jpg", small_frame, ENCODE_PARAM)
 
 		# Send MQTT Payload if conversion is successful
 		if success:
 			payload = encoded_img.tobytes()
-			client.publish(TOPIC, payload=payload, qos=0)
-
-		#  Update Timer
-		_last_time = current_time
+			_last_msg = client.publish(TOPIC, payload=payload, qos=0, retain=False)
+			_last_time = current_time
 		
