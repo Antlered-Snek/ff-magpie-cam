@@ -53,7 +53,7 @@ ENCODE_PARAM = [int(cv2.IMWRITE_JPEG_QUALITY), 40]					# Adjust JPEG quality (0-
 _last_time: float = time.perf_counter()
 _last_msg: mqtt.MQTTMessageInfo | None = None
 def publish_frame_through_mqtt(client: mqtt.Client, frame: cv2.typing.MatLike) -> None:
-	if not client.is_connected(): return
+	if (not client.is_connected()) or (not STREAMING): return
 	global _last_msg, _last_time
 	current_time: float = time.perf_counter()
 

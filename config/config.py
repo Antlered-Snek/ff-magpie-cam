@@ -38,8 +38,8 @@ MIN_CALIBRATION_VIEWS = 10
 MAX_CALIBRATION_VIEWS = 50
 
 	# Distance Estimation
-CAMERA_TILT_DEG = 0.0
-CAMERA_HEIGHT_M = 0.04
+CAMERA_TILT_DEG		 = 0.0	# Toggleable remotely
+CAMERA_HEIGHT_M		 = 0.04	# Toggleable remotely
 CONFIDENCE_THRESHOLD = 0.1
 IOU_THRESHOLD		 = 0.45
 ANNOTATION_COLOR	 = (255, 0, 0)
@@ -53,6 +53,7 @@ TELEMETRY_PORT	= 9000
 COMMAND_PORT	= 9001
 
 	# MQTT Credentials
+STREAMING	= False			# Toggleable remotely
 HIVEMQ_HOST	= mqtt_credentials.get('HIVEMQ_HOST')
 HIVEMQ_PORT	= mqtt_credentials.get('HIVEMQ_PORT')
 USERNAME	= mqtt_credentials.get('USERNAME')

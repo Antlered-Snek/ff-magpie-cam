@@ -17,6 +17,7 @@ sys.path.append(str(Path(__file__).resolve().parent.parent))
 	# height 0.35
 	# angle 5
 	# calibration start
+	# streaming start/stop
 	# target 10.96.240.1
 	# quit
 
@@ -139,6 +140,7 @@ def main() -> None:
 		"  height <meters>\n"
 		"  angle <degrees>\n"
 		"  calibration <on|off|start>\n"
+		"  streaming <start|stop>\n"
 		"  target <camera-ip>\n"
 		"  quit"
 	)
@@ -203,6 +205,14 @@ def main() -> None:
 				payload = {
 					"type": "start_calibration",
 					"start_calibration": value.lower() in ("on", "start", "true"),
+				}
+			elif command == "streaming":
+				if value.lower() not in ("start", "stop"):
+					print("Usage: streaming <start|stop>")
+					continue
+				payload = {
+					"type": "streaming",
+					"streaming": value.lower() == "start",
 				}
 			else:
 				print("Unknown command")
