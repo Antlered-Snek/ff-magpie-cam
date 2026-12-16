@@ -1,6 +1,6 @@
 id: ff_magpie_cam
 name: ff-magpie-cam
-version: 1.3.2
+version: 1.4.0
 author: Antlered-Snek
 desc: 'Program that estimates the polar coordinates (distance, x, y) of detected objects relative to the camera.'
 icon: app.png

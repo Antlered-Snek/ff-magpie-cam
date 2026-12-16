@@ -3,6 +3,8 @@ import argparse
 import json
 import socket
 import threading
+from prompt_toolkit import prompt
+from prompt_toolkit.patch_stdout import patch_stdout
 
 # Internal Modules
 import sys
@@ -146,87 +148,88 @@ def main() -> None:
 	)
 
 	try:
-		while True:
-			try:
-				line = input("\n> ").strip()
-			except EOFError:
-				line = "quit"
-
-			if not line:
-				continue
-
-			# Split once so the command and its value are easy to process.
-			parts = line.split(maxsplit=1)
-			command = parts[0].lower()
-			value = parts[1].strip() if len(parts) == 2 else ""
-
-			if command in ("quit", "exit"):
-				break
-
-			if command == "target":
-				if not value:
-					print("Usage: target <camera-ip>")
-					continue
-				camera_address = (value, args.command_port)
-				print(f"Command target set to {value}:{args.command_port}")
-				continue
-
-			# If no target was entered, use the IP from the latest telemetry packet.
-			if camera_address is None:
-				camera_address = camera_address_holder["address"]
-			if camera_address is None:
-				print("Set a target first with: target <camera-ip>")
-				continue
-
-			payload = None
-			if command == "height":
+		with patch_stdout():
+			while True:
 				try:
-					payload = {
-						"type": "camera_settings",
-						"height_m": float(value),
-					}
-				except ValueError:
-					print("Usage: height <meters>")
-					continue
-			elif command == "angle":
-				try:
-					payload = {
-						"type": "camera_settings",
-						"angle_deg": float(value),
-					}
-				except ValueError:
-					print("Usage: angle <degrees>")
-					continue
-			elif command in ("calibration", "start_calibration"):
-				# All these values mean the same thing: start calibration.
-				if value.lower() not in ("on", "off", "start", "true", "false"):
-					print("Usage: calibration <on|off|start>")
-					continue
-				payload = {
-					"type": "start_calibration",
-					"start_calibration": value.lower() in ("on", "start", "true"),
-				}
-			elif command == "streaming":
-				if value.lower() not in ("start", "stop"):
-					print("Usage: streaming <start|stop>")
-					continue
-				payload = {
-					"type": "streaming",
-					"streaming": value.lower() == "start",
-				}
-			else:
-				print("Unknown command")
-				continue
+					line = prompt("> ").strip()
+				except EOFError:
+					line = "quit"
 
-			try:
-				# Convert the Python dictionary to JSON bytes and send one UDP packet.
-				command_socket.sendto(
-					json.dumps(payload, separators=(",", ":")).encode("utf-8"),
-					camera_address,
-				)
-				print(f"Sent {payload} to {camera_address[0]}:{camera_address[1]}")
-			except OSError as error:
-				print(f"Send error: {error}")
+				if not line:
+					continue
+
+				# Split once so the command and its value are easy to process.
+				parts = line.split(maxsplit=1)
+				command = parts[0].lower()
+				value = parts[1].strip() if len(parts) == 2 else ""
+
+				if command in ("quit", "exit"):
+					break
+
+				if command == "target":
+					if not value:
+						print("Usage: target <camera-ip>")
+						continue
+					camera_address = (value, args.command_port)
+					print(f"Command target set to {value}:{args.command_port}")
+					continue
+
+				# If no target was entered, use the IP from the latest telemetry packet.
+				if camera_address is None:
+					camera_address = camera_address_holder["address"]
+				if camera_address is None:
+					print("Set a target first with: target <camera-ip>")
+					continue
+
+				payload = None
+				if command == "height":
+					try:
+						payload = {
+							"type": "camera_settings",
+							"height_m": float(value),
+						}
+					except ValueError:
+						print("Usage: height <meters>")
+						continue
+				elif command == "angle":
+					try:
+						payload = {
+							"type": "camera_settings",
+							"angle_deg": float(value),
+						}
+					except ValueError:
+						print("Usage: angle <degrees>")
+						continue
+				elif command in ("calibration", "start_calibration"):
+					# All these values mean the same thing: start calibration.
+					if value.lower() not in ("on", "off", "start", "true", "false"):
+						print("Usage: calibration <on|off|start>")
+						continue
+					payload = {
+						"type": "start_calibration",
+						"start_calibration": value.lower() in ("on", "start", "true"),
+					}
+				elif command == "streaming":
+					if value.lower() not in ("start", "stop"):
+						print("Usage: streaming <start|stop>")
+						continue
+					payload = {
+						"type": "streaming",
+						"streaming": value.lower() == "start",
+					}
+				else:
+					print("Unknown command")
+					continue
+
+				try:
+					# Convert the Python dictionary to JSON bytes and send one UDP packet.
+					command_socket.sendto(
+						json.dumps(payload, separators=(",", ":")).encode("utf-8"),
+						camera_address,
+					)
+					print(f"Sent {payload} to {camera_address[0]}:{camera_address[1]}")
+				except OSError as error:
+					print(f"Send error: {error}")
 	finally:
 		# Stop the receiving thread and close the command socket cleanly.
 		stop_event.set()

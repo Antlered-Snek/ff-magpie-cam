@@ -2,8 +2,6 @@ import json
 import socket
 import threading
 
-from config.config import *
-
 class TelemetrySender:
 	"""Send JSON telemetry to the computer's reachable IP and listener port."""
 
@@ -44,9 +42,10 @@ class CameraCommandReceiver:
 		self.socket.settimeout(0.05)
 		self.lock = threading.Lock()
 		self.stop_event = threading.Event()
-		self.height_m = None
-		self.angle_deg = None
-		self.start_calibration = False
+		self.height_m:	float | None = None
+		self.angle_deg:	float | None = None
+		self.is_streaming:		bool = False
+		self.start_calibration: bool = False
 		self.thread = threading.Thread(target=self._receive_loop, daemon=True)
 		self.thread.start()
 		print(f"Camera command listener started on UDP 0.0.0.0:{port}")
@@ -79,13 +78,14 @@ class CameraCommandReceiver:
 				elif payload.get("type") == "streaming":
 					streaming = payload.get("streaming")
 					if isinstance(streaming, bool):
-						STREAMING = streaming
+						self.is_streaming = streaming
 
 	def poll(self) -> tuple[bool, dict]:
 		with self.lock:
 			settings = {
 				"height_m": self.height_m,
 				"angle_deg": self.angle_deg,
+				"is_streaming": self.is_streaming,
 			}
 			start_calibration = self.start_calibration
 			self.start_calibration = False

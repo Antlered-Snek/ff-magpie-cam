@@ -54,10 +54,10 @@ COMMAND_PORT	= 9001
 
 	# MQTT Credentials
 STREAMING	= False			# Toggleable remotely
-HIVEMQ_HOST	= mqtt_credentials.get('HIVEMQ_HOST')
-HIVEMQ_PORT	= mqtt_credentials.get('HIVEMQ_PORT')
+MQTT_HOST	= mqtt_credentials.get('MQTT_HOST')
+MQTT_PORT	= mqtt_credentials.get('MQTT_PORT')
 USERNAME	= mqtt_credentials.get('USERNAME')
 PASSWORD	= mqtt_credentials.get('PASSWORD')
 CLIENT_ID	= "ff-magpie-cam"
 TOPIC		= "robot/vision"
-MQTT_INTERVAL = 0.040			# 40ms (25FPS)
+MQTT_INTERVAL = 0.080			# 80ms (12.5FPS)

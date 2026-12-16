@@ -32,6 +32,7 @@ def run_detection(camera_device: camera.Camera, screen: display.Display, touch: 
 	command_receiver = CameraCommandReceiver(COMMAND_PORT)
 	camera_height_m = CAMERA_HEIGHT_M
 	camera_tilt_deg = CAMERA_TILT_DEG
+	is_streaming	= STREAMING
 
 	# Infinite loop
 	while not app.need_exit():
@@ -45,6 +46,8 @@ def run_detection(camera_device: camera.Camera, screen: display.Display, touch: 
 			camera_height_m = command_settings["height_m"]
 		if command_settings["angle_deg"] is not None:
 			camera_tilt_deg = command_settings["angle_deg"]
+		if command_settings["is_streaming"] is not None:
+			is_streaming = command_settings["is_streaming"]
 		
 		# Calibrate camera if requested
 		if new_press or received_command_calibration_command:
@@ -184,7 +187,7 @@ def run_detection(camera_device: camera.Camera, screen: display.Display, touch: 
 		screen.show(image.cv2image(display_frame, bgr=True))
 
 		# Publish through MQTT
-		publish_frame_through_mqtt(client, display_frame)
+		publish_frame_through_mqtt(client, display_frame, is_streaming)
 
 
 	telemetry.close()
