@@ -47,8 +47,8 @@ DISPLAY_TEXT_COLOR	 = (0, 180, 0)
 FONT_SCALE = 0.7
 
 	# Ethernet telemetry
-TELEMETRY_HOST	= "10.96.240.100"	# IPv4 address of the computer running the Ethernet reader.
-# TELEMETRY_HOST = "192.168.1.18"	# Example for a Wi-Fi or LAN Ethernet connection.
+TELEMETRY_HOST	= "10.96.240.255"	# Use .255 to broadcast to every one on the subnet
+# TELEMETRY_HOST = "192.168.1.18"	# Example for a Wi-Fi or LAN Ethernet connection
 TELEMETRY_PORT	= 9000
 COMMAND_PORT	= 9001
 
